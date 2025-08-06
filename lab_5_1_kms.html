@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab 5.1 - Criptografar os dados em repouso usando o AWS KMS</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 350px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .sidebar h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .progress-section {
+            margin-bottom: 25px;
+        }
+
+        .progress-section h3 {
+            color: #ecf0f1;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #34495e;
+            padding-bottom: 5px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            background: #34495e;
+        }
+
+        .task-item.completed {
+            background: #27ae60;
+            color: white;
+        }
+
+        .task-item.current {
+            background: #f39c12;
+            color: white;
+        }
+
+        .task-checkbox {
+            margin-right: 10px;
+            width: 16px;
+            height: 16px;
+        }
+
+        .overall-progress {
+            background: #34495e;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            background: #95a5a6;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .step-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            min-height: 500px;
+        }
+
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-header {
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .step-title {
+            color: #2c3e50;
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .step-number {
+            background: #3498db;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        .step-description {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .checklist {
+            margin: 20px 0;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            margin: 12px 0;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #ecf0f1;
+            transition: all 0.3s ease;
+        }
+
+        .checklist-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .checklist-item.completed {
+            border-left-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .item-checkbox {
+            margin-right: 12px;
+            margin-top: 2px;
+            cursor: pointer;
+            transform: scale(1.2);
+        }
+
+        .code-block {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            border-left: 4px solid #3498db;
+        }
+
+        .code-block::before {
+            content: "💻 Comando/Navegação:";
+            display: block;
+            color: #3498db;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .alert {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: #d5f4e6;
+            border-left-color: #27ae60;
+            color: #155724;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-left-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        /* Navigation */
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+        }
+
+        .nav-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .nav-button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .nav-button.complete-step {
+            background: #27ae60;
+        }
+
+        .nav-button.complete-step:hover {
+            background: #229954;
+        }
+
+        .step-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Icons */
+        .icon {
+            margin-right: 8px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+
+        /* Additional Styles for Better UX */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h2>🚀 Laboratório 5.1</h2>
+            <div class="progress-section">
+                <h3>📋 Introdução e Objetivos</h3>
+                <div class="task-item" data-step="0"><input type="checkbox" class="task-checkbox">Introdução e Objetivos</div>
+            </div>
+            <div class="progress-section">
+                <h3>🔑 Tarefas de Criptografia (1-7)</h3>
+                <div class="task-item" data-step="1"><input type="checkbox" class="task-checkbox">Tarefa 1: Criar uma chave do AWS KMS</div>
+                <div class="task-item" data-step="2"><input type="checkbox" class="task-checkbox">Tarefa 2: Armazenar objeto criptografado no S3</div>
+                <div class="task-item" data-step="3"><input type="checkbox" class="task-checkbox">Tarefa 3: Tentar acesso público ao objeto</div>
+                <div class="task-item" data-step="4"><input type="checkbox" class="task-checkbox">Tarefa 4: Tentar acesso assinado ao objeto</div>
+                <div class="task-item" data-step="5"><input type="checkbox" class="task-checkbox">Tarefa 5: Monitorar atividades do KMS no CloudTrail</div>
+                <div class="task-item" data-step="6"><input type="checkbox" class="task-checkbox">Tarefa 6: Criptografar volume-raiz do EC2</div>
+                <div class="task-item" data-step="7"><input type="checkbox" class="task-checkbox">Tarefa 7: Desativar chave e observar efeitos</div>
+            </div>
+            <div class="progress-section">
+                <h3>✅ Conclusão</h3>
+                <div class="task-item" data-step="8"><input type="checkbox" class="task-checkbox">Conclusão</div>
+            </div>
+            <div class="overall-progress">
+                <strong>Progresso Geral</strong>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div style="text-align: center; margin-top: 10px;">
+                    <span id="progress-text">0% Completo</span>
+                </div>
+            </div>
+        </aside>
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="step-container">
+                <!-- Step 0: Introdução e Objetivos -->
+                <div class="step active" id="step-0">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">🎯</span>Lab 5.1 - Criptografar os dados em repouso usando o AWS KMS</h1>
+                        <p class="step-description">Neste laboratório, você irá utilizar o AWS Key Management Service (KMS) para criptografar dados em repouso, protegendo objetos no S3, volumes EBS e monitorando o uso de chaves pelo CloudTrail.</p>
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Objetivos:</strong><br>
+                        • Criar uma chave do AWS KMS gerenciada pelo cliente<br>
+                        • Armazenar um objeto criptografado em um bucket do S3<br>
+                        • Tentar acesso público e acesso assinado a um objeto criptografado do S3<br>
+                        • Monitorar o uso de chaves de criptografia usando o CloudTrail<br>
+                        • Criptografar o volume-raiz de uma instância EC2 existente<br>
+                        • Desativar e reativar uma chave do AWS KMS e observar os efeitos sobre o acesso aos dados
+                    </div>
+                    <div class="alert alert-warning">
+                        <strong>⏱️ Duração Estimada:</strong> 75 minutos
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Acesse o console AWS pelo link SSO fornecido</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Aguarde o ambiente do laboratório ficar pronto (ícone verde)</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Abra o Console de Gerenciamento da AWS</span></div>
+                    </div>
+                    <div class="alert alert-success">
+                        <strong>✅ Quando estiver pronto:</strong> Clique em "Próximo" para iniciar as tarefas!
+                    </div>
+                </div>
+                <!-- Step 1: Tarefa 1 -->
+                <div class="step" id="step-1">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">🔑</span>Tarefa 1: Criar uma chave do AWS KMS</h1>
+                        <p class="step-description">Crie uma chave do AWS KMS gerenciada pelo cliente para ser usada na criptografia de dados em repouso no S3 e EBS.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: Serviços > pesquise "KMS" > Key Management Service
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>No painel de navegação, selecione <strong>Chaves gerenciadas pelo cliente</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Selecione <strong>Criar chave</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span><strong>Tipo de chave:</strong> Escolha <strong>Simétrica</strong> e clique em <strong>Próximo</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span><strong>Alias:</strong> Insira <code>MyKMSKey</code> e clique em <strong>Próximo</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span><strong>Administradores de chaves:</strong> Pesquise e selecione o perfil <strong>voclabs</strong> e clique em <strong>Próximo</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span><strong>Permissões de uso da chave:</strong> Pesquise e selecione o perfil <strong>voclabs</strong> novamente e clique em <strong>Próximo</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Revise as configurações e selecione <strong>Concluir</strong>.</span></div>
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Observação:</strong> Administradores de chaves gerenciam o acesso à chave, enquanto Usuários de chaves a utilizam para criptografar/descriptografar dados. Seu perfil é <strong>voclabs</strong>.
+                    </div>
+                </div>
+                <!-- Step 2: Tarefa 2 -->
+                <div class="step" id="step-2">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">2</span>Tarefa 2: Armazenar objeto criptografado no S3</h1>
+                        <p class="step-description">Faça upload de um arquivo de imagem em um bucket S3, criptografando-o com a chave criada anteriormente.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: Serviços > pesquise "S3" > Buckets > Selecione o bucket com "imagebucket"
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Selecione a guia <strong>Propriedades</strong> e verifique se a criptografia padrão está ativada.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Na guia <strong>Objetos</strong>, clique em <strong>Carregar</strong> e adicione o arquivo <code>clock.png</code>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Expanda <strong>Propriedades</strong> e escolha <strong>Especificar chave de criptografia</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Tipo de chave: <strong>SSE-KMS</strong> e selecione <strong>MyKMSKey</strong>.</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Clique em <strong>Fazer upload</strong> e depois em <strong>Fechar</strong>.</span></div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Etapa</th><th>Explicação</th></tr></thead>
+                        <tbody>
+                            <tr><td>1</td><td>Upload do arquivo solicitado pelo usuário</td></tr>
+                            <tr><td>2</td><td>Amazon S3 solicita chave de dados ao AWS KMS</td></tr>
+                            <tr><td>3</td><td>KMS gera chave de dados e a criptografa com MyKMSKey</td></tr>
+                            <tr><td>4</td><td>KMS envia as duas cópias da chave de dados ao S3</td></tr>
+                            <tr><td>5</td><td>S3 criptografa o objeto, armazena e remove a chave de dados simples</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="alert alert-info">
+                        <strong>Observação:</strong> A criptografia SSE-KMS estará ativada no objeto após upload.
+                    </div>
+                </div>
+                <!-- Step 3: Tarefa 3 -->
+                <div class="step" id="step-3">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">3</span>Tarefa 3: Tentar acesso público ao objeto</h1>
+                        <p class="step-description">Tente acessar o objeto criptografado via URL público do S3 e observe o comportamento de segurança.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: S3 > Objetos > Selecione <code>clock.png</code> > copie o URL do objeto
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Cole o URL em uma nova aba do navegador e tente carregar a imagem</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Se receber "Acesso negado", edite as permissões do bucket e do objeto para permitir acesso público</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Atualize a página e observe o erro de "Argumento inválido"</span></div>
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Análise:</strong> Mesmo com acesso público, a criptografia impede leitura sem autenticação e assinatura v4.
+                    </div>
+                </div>
+                <!-- Step 4: Tarefa 4 -->
+                <div class="step" id="step-4">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">4</span>Tarefa 4: Tentar acesso assinado ao objeto</h1>
+                        <p class="step-description">Acesse o objeto criptografado como usuário autenticado pelo console S3.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: S3 > Objetos > Selecione <code>clock.png</code> > Abrir
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Abra o objeto pelo console autenticado e observe a imagem carregada</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Analise o URL gerado com parâmetros de autenticação (X-Amz-...)</span></div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Etapa</th><th>Explicação</th></tr></thead>
+                        <tbody>
+                            <tr><td>1</td><td>Solicitação de abertura do objeto</td></tr>
+                            <tr><td>2</td><td>S3 detecta criptografia e inclui autenticação v4</td></tr>
+                            <tr><td>3</td><td>S3 envia chave criptografada ao KMS</td></tr>
+                            <tr><td>4</td><td>KMS descriptografa a chave de dados</td></tr>
+                            <tr><td>5</td><td>KMS devolve chave de dados simples ao S3</td></tr>
+                            <tr><td>6</td><td>S3 descriptografa o objeto e exibe ao usuário autenticado</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Step 5: Tarefa 5 -->
+                <div class="step" id="step-5">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">5</span>Tarefa 5: Monitorar atividades do KMS no CloudTrail</h1>
+                        <p class="step-description">Acesse o CloudTrail e filtre eventos do KMS para analisar operações de criptografia e descriptografia.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: Serviços > pesquise "CloudTrail" > Histórico de eventos > Filtre por kms.amazonaws.com
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Filtre eventos por origem <code>kms.amazonaws.com</code></span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Analise eventos <strong>GenerateDataKey</strong> e <strong>Decrypt</strong></span></div>
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Análise:</strong> O CloudTrail registra todas as operações de uso de chaves KMS, permitindo auditoria detalhada.
+                    </div>
+                </div>
+                <!-- Step 6: Tarefa 6 -->
+                <div class="step" id="step-6">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">6</span>Tarefa 6: Criptografar volume-raiz do EC2</h1>
+                        <p class="step-description">Criptografe o volume-raiz de uma instância EC2 existente, criando snapshot, volume criptografado e trocando o volume na instância.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: EC2 > Instâncias > LabInstance > Armazenamento
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Interrompa a instância LabInstance</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Crie snapshot do volume-raiz não criptografado</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Crie volume criptografado usando o snapshot e MyKMSKey</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Desanexe o volume antigo e anexe o novo volume criptografado</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Verifique se o volume-raiz está criptografado</span></div>
+                    </div>
+                    <table>
+                        <thead><tr><th>Etapa</th><th>Explicação</th></tr></thead>
+                        <tbody>
+                            <tr><td>1</td><td>Interromper instância</td></tr>
+                            <tr><td>2</td><td>Criar snapshot do volume não criptografado</td></tr>
+                            <tr><td>3</td><td>Criar volume criptografado com snapshot</td></tr>
+                            <tr><td>4</td><td>Trocar volume-raiz da instância</td></tr>
+                            <tr><td>5</td><td>Verificar volume criptografado</td></tr>
+                        </tbody>
+                    </table>
+                    <div class="alert alert-warning">
+                        <strong>Importante:</strong> Não inicie a instância ainda. Isso será feito após testar a chave KMS.
+                    </div>
+                </div>
+                <!-- Step 7: Tarefa 7 -->
+                <div class="step" id="step-7">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">7</span>Tarefa 7: Desativar chave e observar efeitos</h1>
+                        <p class="step-description">Desative temporariamente a chave KMS e observe o impacto no acesso ao S3 e EC2.</p>
+                    </div>
+                    <div class="code-block">
+                        # Console AWS: KMS > Chaves gerenciadas pelo cliente > MyKMSKey > Ações da chave > Desativar
+                    </div>
+                    <div class="checklist">
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Desative a chave MyKMSKey</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Tente iniciar a instância EC2 e observe a falha</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Tente abrir o objeto S3 e observe o erro KMS.DisabledException</span></div>
+                        <div class="checklist-item"><input type="checkbox" class="item-checkbox"><span>Reative a chave e inicie a instância novamente</span></div>
+                    </div>
+                    <div class="alert alert-danger">
+                        <strong>Erro:</strong> Com a chave desativada, o acesso aos dados criptografados é bloqueado.
+                    </div>
+                </div>
+                <!-- Step 8: Conclusão -->
+                <div class="step" id="step-8">
+                    <div class="step-header">
+                        <h1 class="step-title"><span class="step-number">✅</span>Conclusão</h1>
+                        <p class="step-description">Parabéns! Você concluiu o laboratório de criptografia de dados em repouso usando o AWS KMS.</p>
+                    </div>
+                    <div class="alert alert-success">
+                        <strong>🎯 Objetivos Alcançados:</strong><br>
+                        • Criou e usou uma chave KMS<br>
+                        • Protegeu objetos S3 e volumes EBS<br>
+                        • Monitorou operações no CloudTrail<br>
+                        • Testou o impacto de desativar a chave KMS
+                    </div>
+                    <div class="alert alert-info">
+                        <strong>Próximos Passos:</strong><br>
+                        • Pratique cenários de troubleshooting<br>
+                        • Explore políticas de acesso avançadas no KMS<br>
+                        • Aplique criptografia em outros serviços AWS
+                    </div>
+                </div>
+            </div>
+            <div class="navigation">
+                <button class="nav-button" id="prev-btn" onclick="previousStep()" disabled>
+                    <span class="icon">⬅️</span>
+                    Anterior
+                </button>
+                <div class="step-status">
+                    <span id="step-counter">Passo 1 de 9</span>
+                </div>
+                <button class="nav-button complete-step" id="next-btn" onclick="nextStep()">
+                    Próximo
+                    <span class="icon">➡️</span>
+                </button>
+            </div>
+        </main>
+    </div>
+    <script>
+        let currentStep = 0;
+        const totalSteps = 9;
+        const stepIds = ['step-0','step-1','step-2','step-3','step-4','step-5','step-6','step-7','step-8'];
+        const stepMapping = {0:'step-0',1:'step-1',2:'step-2',3:'step-3',4:'step-4',5:'step-5',6:'step-6',7:'step-7',8:'step-8'};
+        function updateProgress() {
+            const completedTasks = document.querySelectorAll('.sidebar .task-checkbox:checked').length;
+            const totalTasks = document.querySelectorAll('.sidebar .task-checkbox').length;
+            const progressPercentage = Math.round((completedTasks / totalTasks) * 100);
+            document.querySelector('.progress-fill').style.width = progressPercentage + '%';
+            document.getElementById('progress-text').textContent = progressPercentage + '% Completo';
+        }
+        function updateStepDisplay() {
+            document.querySelectorAll('.step').forEach(step => {step.classList.remove('active');});
+            const currentStepId = stepMapping[currentStep] || stepIds[currentStep];
+            const currentStepElement = document.getElementById(currentStepId);
+            if (currentStepElement) {currentStepElement.classList.add('active');}
+            document.getElementById('step-counter').textContent = `Passo ${currentStep + 1} de ${totalSteps}`;
+            document.getElementById('prev-btn').disabled = currentStep === 0;
+            document.getElementById('next-btn').textContent = currentStep === totalSteps - 1 ? 'Finalizar' : 'Próximo';
+            document.querySelectorAll('.sidebar .task-item').forEach(item => {
+                item.classList.remove('current');
+                if (parseInt(item.dataset.step) === currentStep) {item.classList.add('current');}
+            });
+        }
+        function nextStep() {
+            if (currentStep < totalSteps - 1) {
+                const currentTaskItems = document.querySelectorAll(`[data-step="${currentStep}"]`);
+                currentTaskItems.forEach(item => {
+                    if (item) {
+                        item.classList.add('completed');
+                        const checkbox = item.querySelector('.task-checkbox');
+                        if (checkbox) checkbox.checked = true;
+                    }
+                });
+                currentStep++;
+                updateStepDisplay();
+                updateProgress();
+                const mainContent = document.querySelector('.main-content');
+                if (mainContent) {mainContent.scrollTop = 0;}
+            } else {
+                alert('🎉 Laboratório Concluído! Parabéns por terminar o Lab 5.1 de Criptografia AWS KMS!');
+            }
+        }
+        function previousStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                updateStepDisplay();
+                const mainContent = document.querySelector('.main-content');
+                if (mainContent) {mainContent.scrollTop = 0;}
+            }
+        }
+        function jumpToStep(stepNumber) {
+            if (stepNumber >= 0 && stepNumber < totalSteps) {
+                currentStep = stepNumber;
+                updateStepDisplay();
+                document.querySelector('.main-content').scrollTop = 0;
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStepDisplay();
+            document.querySelectorAll('.sidebar .task-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const stepNumber = parseInt(this.dataset.step);
+                    jumpToStep(stepNumber);
+                });
+            });
+            document.querySelectorAll('.item-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const checklistItem = this.closest('.checklist-item');
+                    if (this.checked) {checklistItem.classList.add('completed');} else {checklistItem.classList.remove('completed');}
+                    updateProgress();
+                });
+            });
+            document.querySelectorAll('.sidebar .task-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', updateProgress);
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.altKey) {
+                    if (e.key === 'ArrowLeft') {e.preventDefault();previousStep();} else if (e.key === 'ArrowRight') {e.preventDefault();nextStep();}
+                }
+            });
+        });
+        document.querySelector('.main-content').style.scrollBehavior = 'smooth';
+    </script>
+</body>
+</html>

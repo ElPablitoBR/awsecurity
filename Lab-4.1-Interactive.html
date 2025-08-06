@@ -1,0 +1,2747 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab 4.1 - Securing VPC Resources by Using Security Groups</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            box-shadow: 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 350px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .sidebar h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .progress-section {
+            margin-bottom: 25px;
+        }
+
+        .progress-section h3 {
+            color: #ecf0f1;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #34495e;
+            padding-bottom: 5px;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 0.85em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            background: #34495e;
+        }
+
+        .task-item.completed {
+            background: #27ae60;
+            color: white;
+        }
+
+        .task-item.current {
+            background: #f39c12;
+            color: white;
+        }
+
+        .task-checkbox {
+            margin-right: 10px;
+            width: 16px;
+            height: 16px;
+        }
+
+        .overall-progress {
+            background: #34495e;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            background: #95a5a6;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            height: 100%;
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .step-container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            min-height: 500px;
+        }
+
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-header {
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .step-title {
+            color: #2c3e50;
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+
+        .step-number {
+            background: #3498db;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+
+        .step-description {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .checklist {
+            margin: 20px 0;
+        }
+
+        .checklist-item {
+            display: flex;
+            align-items: flex-start;
+            margin: 12px 0;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #ecf0f1;
+            transition: all 0.3s ease;
+        }
+
+        .checklist-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .checklist-item.completed {
+            border-left-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .item-checkbox {
+            margin-right: 12px;
+            margin-top: 2px;
+            cursor: pointer;
+            transform: scale(1.2);
+        }
+
+        .code-block {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+            border-left: 4px solid #3498db;
+        }
+
+        .code-block::before {
+            content: "💻 Comando/Navegação:";
+            display: block;
+            color: #3498db;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .alert {
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: #d5f4e6;
+            border-left-color: #27ae60;
+            color: #155724;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-left-color: #dc3545;
+            color: #721c24;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-left-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        /* Navigation */
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #ecf0f1;
+        }
+
+        .nav-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .nav-button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .nav-button.complete-step {
+            background: #27ae60;
+        }
+
+        .nav-button.complete-step:hover {
+            background: #229954;
+        }
+
+        .step-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        th {
+            background: #3498db;
+            color: white;
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        /* Icons */
+        .icon {
+            margin-right: 8px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+
+        /* Additional Styles for Better UX */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2c3e50;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            white-space: nowrap;
+            z-index: 1000;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+            margin-right: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h2>🚀 Progresso do Lab</h2>
+            
+            <div class="progress-section">
+                <h3>📋 Introdução</h3>
+                <div class="task-item" data-step="0">
+                    <input type="checkbox" class="task-checkbox">
+                    Objetivos e Pré-requisitos
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>🔍 Tarefa 1: Análise VPC</h3>
+                <div class="task-item" data-step="1">
+                    <input type="checkbox" class="task-checkbox">
+                    Explorar VPC
+                </div>
+                <div class="task-item" data-step="2">
+                    <input type="checkbox" class="task-checkbox">
+                    Roteamento Privado
+                </div>
+                <div class="task-item" data-step="3">
+                    <input type="checkbox" class="task-checkbox">
+                    Examinar AppServer
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>🌐 Tarefa 2: Sub-redes Públicas</h3>
+                <div class="task-item" data-step="4">
+                    <input type="checkbox" class="task-checkbox">
+                    Configurar Sub-redes
+                </div>
+                <div class="task-item" data-step="5">
+                    <input type="checkbox" class="task-checkbox">
+                    Criar ProxyServer1
+                </div>
+                <div class="task-item" data-step="6">
+                    <input type="checkbox" class="task-checkbox">
+                    Criar ProxyServer2
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>🧪 Tarefa 3: Testes HTTP</h3>
+                <div class="task-item" data-step="7">
+                    <input type="checkbox" class="task-checkbox">
+                    Preparar Testes
+                </div>
+                <div class="task-item" data-step="8">
+                    <input type="checkbox" class="task-checkbox">
+                    Testar Conectividade
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>🔒 Tarefa 4: Menor Privilégio</h3>
+                <div class="task-item" data-step="9">
+                    <input type="checkbox" class="task-checkbox">
+                    Criar AppServerSG
+                </div>
+                <div class="task-item" data-step="10">
+                    <input type="checkbox" class="task-checkbox">
+                    Aplicar ao AppServer
+                </div>
+                <div class="task-item" data-step="11">
+                    <input type="checkbox" class="task-checkbox">
+                    Restringir por IP
+                </div>
+                <div class="task-item" data-step="12">
+                    <input type="checkbox" class="task-checkbox">
+                    Referenciar ProxySG
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>🛡️ Tarefa 5: Network ACL</h3>
+                <div class="task-item" data-step="13">
+                    <input type="checkbox" class="task-checkbox">
+                    Configurar Network ACL
+                </div>
+                <div class="task-item" data-step="14">
+                    <input type="checkbox" class="task-checkbox">
+                    Associar à Sub-rede
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>� Tarefa 6: SSH Connection</h3>
+                <div class="task-item" data-step="15">
+                    <input type="checkbox" class="task-checkbox">
+                    Preparar SSH
+                </div>
+                <div class="task-item" data-step="16">
+                    <input type="checkbox" class="task-checkbox">
+                    Testar SSH
+                </div>
+                <div class="task-item" data-step="17">
+                    <input type="checkbox" class="task-checkbox">
+                    Session Manager
+                </div>
+                <div class="task-item" data-step="18">
+                    <input type="checkbox" class="task-checkbox">
+                    Editar Regras SSH
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>� Tarefa 7: SSH via CloudShell</h3>
+                <div class="task-item" data-step="19">
+                    <input type="checkbox" class="task-checkbox">
+                    Upload Chave SSH
+                </div>
+                <div class="task-item" data-step="20">
+                    <input type="checkbox" class="task-checkbox">
+                    SSH do Bastion → AppServer
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>� Tarefa 8: Session Manager</h3>
+                <div class="task-item" data-step="21">
+                    <input type="checkbox" class="task-checkbox">
+                    Conectar Session Manager
+                </div>
+                <div class="task-item" data-step="22">
+                    <input type="checkbox" class="task-checkbox">
+                    Modificar Página Web
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>🌐 Configurações Avançadas</h3>
+                <div class="task-item" data-step="23">
+                    <input type="checkbox" class="task-checkbox">
+                    Configurar Network ACL
+                </div>
+                <div class="task-item" data-step="24">
+                    <input type="checkbox" class="task-checkbox">
+                    Associar ACL
+                </div>
+                <div class="task-item" data-step="25">
+                    <input type="checkbox" class="task-checkbox">
+                    Testar Bloqueios
+                </div>
+                <div class="task-item" data-step="26">
+                    <input type="checkbox" class="task-checkbox">
+                    Aplicar AppServerSG
+                </div>
+                <div class="task-item" data-step="27">
+                    <input type="checkbox" class="task-checkbox">
+                    Verificar Conectividade
+                </div>
+                <div class="task-item" data-step="28">
+                    <input type="checkbox" class="task-checkbox">
+                    Configurar SSH Log
+                </div>
+                <div class="task-item" data-step="29">
+                    <input type="checkbox" class="task-checkbox">
+                    Conectar SSH
+                </div>
+                <div class="task-item" data-step="30">
+                    <input type="checkbox" class="task-checkbox">
+                    AWS Systems Manager
+                </div>
+            </div>
+
+            <div class="progress-section">
+                <h3>✅ Validação Final</h3>
+                <div class="task-item" data-step="31">
+                    <input type="checkbox" class="task-checkbox">
+                    Testes de Validação
+                </div>
+                <div class="task-item" data-step="32">
+                    <input type="checkbox" class="task-checkbox">
+                    Troubleshooting
+                </div>
+            </div>
+
+            <div class="overall-progress">
+                <strong>Progresso Geral</strong>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <div style="text-align: center; margin-top: 10px;">
+                    <span id="progress-text">0% Completo</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="step-container">
+                <!-- Step 0: Introduction -->
+                <div class="step active" id="step-0">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">🎯</span>
+                            Lab 4.1 - Securing VPC Resources by Using Security Groups
+                        </h1>
+                        <p class="step-description">
+                            Este laboratório ensina como configurar grupos de segurança para proteger recursos em uma VPC, 
+                            seguindo o princípio de menor privilégio. Você trabalhará com instâncias EC2 em sub-redes públicas e privadas.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🎯 Objetivos:</strong><br>
+                        • Examinar grupos de segurança para determinar qual tráfego é permitido<br>
+                        • Alterar quais grupos de segurança são aplicados às instâncias EC2<br>
+                        • Criar grupos de segurança seguindo o princípio de menor privilégio<br>
+                        • Configurar Network ACLs para bloquear tráfego específico<br>
+                        • Conectar-se a instâncias em sub-redes privadas via SSH e Session Manager
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>⏱️ Duração Estimada:</strong> 90 minutos
+                    </div>
+
+                    <h3>🚀 Pré-requisitos</h3>
+                    
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Acesse o link SSO fornecido no arquivo <code>ssourl.txt</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Aguarde o ambiente ficar pronto (ícone verde no canto superior esquerdo)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Abra o Console de Gerenciamento da AWS</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme acesso aos arquivos: <code>labsuser.pem</code> e <code>labsuser.ppk</code></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Quando estiver pronto:</strong> Clique em "Próximo" para começar a explorar a VPC!
+                    </div>
+                </div>
+
+                <!-- Step 1: Explorar VPC -->
+                <div class="step" id="step-1">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">1</span>
+                            Explorar a VPC
+                        </h1>
+                        <p class="step-description">
+                            Vamos começar explorando os recursos configurados na LabVPC para nos familiarizarmos com as configurações de rede atuais.
+                        </p>
+                    </div>
+
+                    <div class="code-block">
+# No Console AWS, navegue para:
+Serviços > VPC
+                    </div>
+
+                    <h3>📋 Passos Detalhados:</h3>
+                    
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No painel de navegação, clique em <strong>"Suas VPCs"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Identifique a VPC padrão: <code>172.31.0.0/16</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Identifique a <strong>LabVPC</strong>: <code>10.0.0.0/16</code> ← Esta será usada no laboratório</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No painel de navegação, clique em <strong>"Sub-redes"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique no cabeçalho <strong>"VPC"</strong> para organizar por VPC</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Identifique <code>PrivateSubnet</code> - Sub-rede privada</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Identifique <code>PublicSubnetA</code> - Sub-rede pública A</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Identifique <code>PublicSubnetB</code> - Sub-rede pública B</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Dica:</strong> Observe que cada sub-rede tem um intervalo CIDR exclusivo de endereços IPv4 privados atribuídos.
+                    </div>
+                </div>
+
+                <!-- Step 2: Roteamento Sub-rede Privada -->
+                <div class="step" id="step-2">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">2</span>
+                            Examinar Roteamento da Sub-rede Privada
+                        </h1>
+                        <p class="step-description">
+                            Agora vamos analisar como o tráfego é roteado na sub-rede privada e renomear a tabela de rota.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione <code>PrivateSubnet</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Tabela de rota"</strong> no painel inferior</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em tabela de rotas no painel inferior</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Rotas", confirme: <code>10.0.0.0/16</code> → <strong>Local</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme: <code>0.0.0.0/0</code> → <strong>NAT Gateway</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique no painel esquerdo em <strong>"Tabela de Rotas"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Altere o nome de "changeme" para <strong>"Private"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Volte à aba "Rotas" e clique no link <code>nat-xxxxxx</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Detalhes", confirme que o NAT Gateway está em <code>PublicSubnetA</code></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Conceito Importante:</strong> O NAT Gateway permite que instâncias na sub-rede privada acessem a internet, 
+                        mas impede que conexões sejam iniciadas da internet para essas instâncias.
+                    </div>
+                </div>
+
+                <!-- Step 3: Analisar AppServer -->
+                <div class="step" id="step-3">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">3</span>
+                            Examinar Instância AppServer
+                        </h1>
+                        <p class="step-description">
+                            Vamos analisar a instância AppServer que está na sub-rede privada e seus grupos de segurança.
+                        </p>
+                    </div>
+
+                    <div class="code-block">
+# No Console AWS:
+Serviços > EC2 > Instâncias
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>AppServer</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Redes", confirme localização em <code>PrivateSubnet</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Detalhes", confirme que possui IP privado, mas <strong>não</strong> possui IP público</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Segurança"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique no link do grupo de segurança (<code>AppServerSG</code>)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Regras de entrada", confirme: <strong>Tipo:</strong> HTTP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme: <strong>Porta:</strong> 80</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="task-checkbox">
+                            <span>Confirme: <strong>Origem:</strong> <code>0.0.0.0/0</code> (qualquer lugar)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Regras de saída", confirme que todo o tráfego é permitido</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Atenção:</strong> A regra atual permite acesso HTTP de qualquer origem (0.0.0.0/0). 
+                        Isso não segue o princípio de menor privilégio - vamos corrigir isso mais tarde!
+                    </div>
+                </div>
+
+                <!-- Step 4: Roteamento Público -->
+                <div class="step" id="step-4">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">4</span>
+                            Examinar Roteamento da Sub-rede Pública
+                        </h1>
+                        <p class="step-description">
+                            Agora vamos analisar como o roteamento funciona nas sub-redes públicas.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Retorne à aba do Amazon VPC</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No painel de navegação, clique em <strong>"Sub-redes"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione <code>PublicSubnetA</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Tabela de rota"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme que <code>0.0.0.0/0</code> → <strong>Internet Gateway</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique no link <code>igw-xxxxx</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Detalhes", confirme associação com <strong>LabVPC</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Diferença Principal:</strong> Sub-redes públicas roteiam tráfego diretamente para o Internet Gateway, 
+                        permitindo acesso bidirecional à internet.
+                    </div>
+                </div>
+
+                <!-- Step 5: ProxyServer1 -->
+                <div class="step" id="step-5">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">5</span>
+                            Examinar ProxyServer1
+                        </h1>
+                        <p class="step-description">
+                            Vamos analisar a primeira instância proxy na sub-rede pública.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Volte à aba do Amazon EC2</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>ProxyServer1</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba "Redes", confirme localização em <code>PublicSubnetA</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme que possui <strong>IP público</strong> (diferente do AppServer)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>ANOTE o IP público</strong> para usar nos testes mais tarde</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Segurança"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme grupo de segurança <code>ProxySG</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Verifique regras de entrada para porta 80</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>📝 Importante:</strong> Anote o IP público do ProxyServer1: <code>[SEU_IP_AQUI]</code>
+                    </div>
+                </div>
+
+                <!-- Step 6: ProxyServer2 -->
+                <div class="step" id="step-6">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">6</span>
+                            Configurar ProxyServer2
+                        </h1>
+                        <p class="step-description">
+                            Vamos analisar e configurar adequadamente o ProxyServer2.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>ProxyServer2</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme localização em <code>PublicSubnetB</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme presença de IP público</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>ANOTE o IP público</strong> para usar nos testes</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Segurança"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique no link do grupo <code>ProxySG2</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Editar regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar regra"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Tipo:</strong> HTTP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Origem:</strong> Qualquer local-IPv4 / Anywhere-IPv4</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar regras"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>📝 Importante:</strong> Anote o IP público do ProxyServer2: <code>[SEU_IP_AQUI]</code>
+                    </div>
+                </div>
+
+                <!-- Continue with more steps... I'll add the remaining steps -->
+
+                <!-- Step 7: Preparar Testes -->
+                <div class="step" id="step-7">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">7</span>
+                            Preparar para Testes
+                        </h1>
+                        <p class="step-description">
+                            Agora vamos preparar os dados necessários para testar a conectividade HTTP.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme que anotou o IP público do <strong>ProxyServer1</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme que anotou o IP público do <strong>ProxyServer2</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Abra uma nova aba do navegador para os testes</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Mantenha o console AWS aberto em outra aba</span>
+                        </div>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Servidor</th>
+                                <th>IP Público</th>
+                                <th>Sub-rede</th>
+                                <th>Grupo de Segurança</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>ProxyServer1</td>
+                                <td><input type="text" placeholder="Anote aqui" style="border:1px solid #ddd; padding:5px;"></td>
+                                <td>PublicSubnetA</td>
+                                <td>ProxySG</td>
+                            </tr>
+                            <tr>
+                                <td>ProxyServer2</td>
+                                <td><input type="text" placeholder="Anote aqui" style="border:1px solid #ddd; padding:5px;"></td>
+                                <td>PublicSubnetB</td>
+                                <td>ProxySG2</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Step 8: Testes de Conectividade -->
+                <div class="step" id="step-8">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">8</span>
+                            Teste de Conectividade Inicial
+                        </h1>
+                        <p class="step-description">
+                            Vamos testar se conseguimos acessar o AppServer através dos servidores proxy.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔍 Como funciona:</strong> Os ProxyServers estão configurados para encaminhar tráfego HTTP para o AppServer na sub-rede privada.
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Abra um navegador e acesse: <code>http://[IP_PÚBLICO_PROXYSERVER1]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> Página web carregada via AppServer</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em uma nova aba, acesse: <code>http://[IP_PÚBLICO_PROXYSERVER2]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> Página web carregada via AppServer</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Se ambos os testes funcionaram:</strong> Parabéns! A conectividade básica está funcionando.
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Se algum teste falhou:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Verifique se as regras de grupo de segurança foram configuradas corretamente</li>
+                            <li>Confirme se as instâncias estão em execução</li>
+                            <li>Verifique se o IP público foi anotado corretamente</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Task 4: Restringir o acesso HTTP usando um endereço IP -->
+                
+                <!-- Step 9: Copiar IP Privado do ProxyServer1 -->
+                <div class="step" id="step-9">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">9</span>
+                            Preparar Restrição por IP
+                        </h1>
+                        <p class="step-description">
+                            Nesta tarefa, vamos restringir o acesso HTTP ao AppServer para apenas um endereço IP específico.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>🎯 Objetivo da Tarefa 4:</strong> Configurar AppServerSG para permitir acesso HTTP apenas do ProxyServer1, bloqueando ProxyServer2.
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> acima das instruções</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Copie o valor de <strong>ProxyServer1PrivateIP</strong> para a área de transferência</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>📝 <strong>Anote:</strong> O endereço IP deve começar com 10.0.1.</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Lembrete:</strong> O IP privado é diferente do IP público e é usado para comunicação dentro da VPC.
+                    </div>
+                </div>
+
+                <!-- Step 10: Editar Regras do AppServerSG para Restringir por IP -->
+                <div class="step" id="step-10">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">10</span>
+                            Restringir AppServerSG por IP Específico
+                        </h1>
+                        <p class="step-description">
+                            Vamos editar as regras de entrada do grupo de segurança AppServerSG para permitir apenas o ProxyServer1.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, clique em <strong>"Grupos de segurança"</strong> no painel de navegação</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o grupo de segurança <strong>AppServerSG</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a aba <strong>"Regras de entrada"</strong> e clique em <strong>"Editar regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Localize a regra HTTP existente (origem: 0.0.0.0/0)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No campo <strong>Origem</strong>, delete <code>0.0.0.0/0</code> (clique no X)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Cole o valor de <strong>ProxyServer1PrivateIP</strong> no campo Origem</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>❗ <strong>IMPORTANTE:</strong> Adicione <code>/32</code> ao final do endereço IP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar regras"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Regra Atualizada:</strong> AppServerSG agora permite HTTP apenas do ProxyServer1!
+                    </div>
+                </div>
+
+                <!-- Step 11: Testar Acesso Restrito -->
+                <div class="step" id="step-11">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">11</span>
+                            Testar Acesso Restrito por IP
+                        </h1>
+                        <p class="step-description">
+                            Vamos testar se a restrição por IP está funcionando corretamente.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> e copie <strong>ProxyServer1PublicIP</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em uma nova aba do navegador, acesse: <code>http://[ProxyServer1PublicIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> Site carregado normalmente</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Copie <strong>ProxyServer2PublicIP</strong> dos Detalhes da AWS</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em outra nova aba, acesse: <code>http://[ProxyServer2PublicIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>❌ <strong>Resultado esperado:</strong> Site NÃO carrega (timeout após ~2 minutos)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Feche as abas de teste do navegador</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Sucesso da Tarefa 4:</strong> AppServer agora aceita HTTP apenas do ProxyServer1. ProxyServer2 está bloqueado!
+                    </div>
+                </div>
+
+                <!-- Task 5: Dimensionar o acesso HTTP restrito fazendo referência a um grupo de segurança -->
+                
+                <!-- Step 12: Configurar AppServerSG com Referência a Grupo -->
+                <div class="step" id="step-12">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">12</span>
+                            Configurar Referência por Grupo de Segurança
+                        </h1>
+                        <p class="step-description">
+                            Vamos modificar AppServerSG para usar referência a grupo de segurança em vez de endereço IP específico.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>🎯 Objetivo da Tarefa 5:</strong> Permitir que qualquer instância com ProxySG possa acessar AppServer, criando um modelo escalável.
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, em <strong>"Grupos de segurança"</strong>, selecione <strong>AppServerSG</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na aba <strong>"Regras de entrada"</strong>, clique em <strong>"Editar regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique no <strong>X</strong> para excluir a regra HTTP atual (com IP específico)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar regra"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure: <strong>Tipo:</strong> HTTP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure: <strong>Origem:</strong> Personalizado</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No campo Origem, digite <code>sg</code> - uma lista suspensa aparecerá</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na lista suspensa, escolha o grupo de segurança <strong>ProxySG</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar regras"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Referência por Grupo Configurada:</strong> AppServerSG agora permite HTTP de qualquer instância com ProxySG!
+                    </div>
+                </div>
+
+                <!-- Step 13: Associar ProxySG ao ProxyServer2 -->
+                <div class="step" id="step-13">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">13</span>
+                            Associar ProxySG ao ProxyServer2
+                        </h1>
+                        <p class="step-description">
+                            Vamos alterar o grupo de segurança de ProxyServer2 para ProxySG, habilitando acesso ao AppServer.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, clique em <strong>"Instâncias"</strong> no painel de navegação</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>ProxyServer2</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No canto superior direito, clique em <strong>"Ações"</strong> > <strong>"Segurança"</strong> > <strong>"Alterar grupos de segurança"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Remova o grupo de segurança <strong>ProxySG2</strong> (clique no X)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na caixa de pesquisa, busque <strong>ProxySG</strong> e selecione-o</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar grupo de segurança"</strong> e depois <strong>"Salvar"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔄 Agora Ambos os ProxyServers:</strong> ProxyServer1 e ProxyServer2 estão usando o mesmo grupo de segurança (ProxySG).
+                    </div>
+                </div>
+
+                <!-- Step 14: Testar Acesso com Referência por Grupo -->
+                <div class="step" id="step-14">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">14</span>
+                            Testar Acesso com Referência por Grupo
+                        </h1>
+                        <p class="step-description">
+                            Vamos verificar se ambos os servidores proxy agora podem acessar o AppServer.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> e copie <strong>ProxyServer1PublicIP</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em uma nova aba do navegador, acesse: <code>http://[ProxyServer1PublicIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> Site carregado (deve continuar funcionando)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Copie <strong>ProxyServer2PublicIP</strong> dos Detalhes da AWS</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em outra nova aba, acesse: <code>http://[ProxyServer2PublicIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> Site AGORA carrega (se não, faça refresh)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Feche as abas de teste do navegador</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Sucesso da Tarefa 5:</strong> Ambos os ProxyServers agora podem acessar AppServer usando referência por grupo de segurança!
+                    </div>
+                </div>
+
+                <!-- Task 7: Conectar ao AppServer usando um host bastion e SSH -->
+                
+                <!-- Step 15: Renomear ProxyServer2 para Bastion -->
+                <div class="step" id="step-15">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">15</span>
+                            Renomear ProxyServer2 para Bastion
+                        </h1>
+                        <p class="step-description">
+                            Vamos renomear a instância ProxyServer2 do EC2 para transformá-la em um host bastion.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔐 Host Bastion:</strong> Um servidor que oferece acesso a uma rede privada de uma rede externa, como a internet. Também chamado de servidor de salto.
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, clique em <strong>"Instâncias"</strong> no painel de navegação</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>ProxyServer2</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na coluna <strong>Nome</strong>, posicione o cursor sobre ProxyServer2 e clique no ícone de edição</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Renomeie o servidor como <strong>Bastion</strong> e clique em <strong>Salvar</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Instância Renomeada:</strong> ProxyServer2 agora é conhecido como Bastion e será usado como servidor de salto!
+                    </div>
+                </div>
+
+                <!-- Step 10: Criar Grupo de Segurança para Host Bastion -->
+                <div class="step" id="step-16">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">16</span>
+                            Criar Grupo de Segurança para Host Bastion
+                        </h1>
+                        <p class="step-description">
+                            Criar um grupo de segurança com a porta 22 aberta para o host bastion.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔐 Host Bastion:</strong> Um servidor que oferece acesso a uma rede privada de uma rede externa, como a internet. Também chamado de servidor de salto.
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, clique em <strong>"Grupos de segurança"</strong> no painel de navegação</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Criar grupo de segurança"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Nome:</strong> <code>BastionSG</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Descrição:</strong> <code>BastionSG</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Remova a VPC selecionada (clique no X) e escolha <strong>LabVPC</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na seção "Regras de entrada", clique em <strong>"Adicionar regra"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Regra:</strong> Tipo: SSH, Origem: Anywhere-IPv4</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Criar grupo de segurança"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Grupo Criado:</strong> BastionSG foi criado com acesso SSH da internet!
+                    </div>
+                </div>
+
+                <!-- Step 11: Aplicar BastionSG ao Host Bastion -->
+                <div class="step" id="step-17">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">17</span>
+                            Aplicar BastionSG ao Host Bastion
+                        </h1>
+                        <p class="step-description">
+                            Vamos atualizar as configurações da instância de host bastion para usar o grupo de segurança BastionSG.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Retorne para <strong>"Instâncias"</strong> no painel de navegação</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>Bastion</strong> (antiga ProxyServer2)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Ações"</strong> > <strong>"Segurança"</strong> > <strong>"Alterar grupos de segurança"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Remova o grupo <code>ProxySG</code> (clique no X)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na caixa de pesquisa, busque <code>BastionSG</code> e selecione-o</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar grupo de segurança"</strong> e depois <strong>"Salvar"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Host Bastion Configurado:</strong> Agora o servidor Bastion está configurado para aceitar conexões SSH da internet!
+                    </div>
+                </div>
+
+                <!-- Step 12: Editar Regras do AppServerSG para SSH -->
+                <div class="step" id="step-18">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">18</span>
+                            Editar Regras do AppServerSG para Permitir SSH do Bastion
+                        </h1>
+                        <p class="step-description">
+                            Editar as regras de entrada do grupo de segurança AppServerSG para permitir tráfego SSH do host bastion.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> acima das instruções e copie o valor de <code>BastionPrivateIP</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, clique em <strong>"Grupos de segurança"</strong> no painel de navegação</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o grupo de segurança <strong>AppServerSG</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a aba <strong>"Regras de entrada"</strong> e clique em <strong>"Editar regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar regra"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure: <strong>Tipo:</strong> SSH</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure: <strong>Origem:</strong> Personalizado</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Cole o valor de <code>BastionPrivateIP</code> e adicione <code>/32</code> ao final</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar regras"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Regra SSH Adicionada:</strong> AppServer agora aceita conexões SSH do host bastion!
+                    </div>
+                </div>
+
+                <!-- Task 7b: SSH para AppServer via Bastion -->
+                
+                <!-- Step 19: Conectar SSH via AWS CloudShell -->
+                <div class="step" id="step-19">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">19</span>
+                            Upload da Chave e Conexão SSH via AWS CloudShell
+                        </h1>
+                        <p class="step-description">
+                            Vamos fazer upload da chave SSH para o AWS CloudShell e estabelecer conexão com o bastion.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>🎯 Objetivo da Tarefa 7b:</strong> Estabelecer conexão SSH do AWS CloudShell → Bastion → AppServer usando encaminhamento de agente.
+                    </div>
+
+                    <h3>📤 Parte 1: Upload da Chave SSH para AWS CloudShell</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Abra o <strong>AWS CloudShell</strong> no console AWS (ícone >_ no topo)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No AWS CloudShell, clique no botão <strong>"Ações"</strong> (Actions) no canto superior direito</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione <strong>"Fazer upload de arquivo"</strong> (Upload file)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Navegue até o arquivo <code>labsuser.pem</code> no seu computador e faça o upload</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Aguarde a confirmação de upload no CloudShell</span>
+                        </div>
+                    </div>
+
+                    <h3>🔧 Parte 2: Configurar Permissões da Chave</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>mkdir -p ~/.ssh</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>mv ~/labsuser.pem ~/.ssh/</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>⚠️ <strong>CRÍTICO:</strong> Execute: <code>chmod 400 ~/.ssh/labsuser.pem</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>ls -la ~/.ssh/labsuser.pem</code> (para verificar permissões)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Deve mostrar:</strong> <code>-r--------</code> no início da linha</span>
+                        </div>
+                    </div>
+
+                    <h3>🔑 Parte 3: Configurar SSH Agent</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>exec ssh-agent bash</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>ssh-add ~/.ssh/labsuser.pem</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Deve mostrar:</strong> "Identity added: /home/cloudshell-user/.ssh/labsuser.pem"</span>
+                        </div>
+                    </div>
+
+                    <h3>🌐 Parte 4: Conectar ao Bastion</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Copie o <strong>BastionPublicIP</strong> dos Detalhes da AWS</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>ssh -A ec2-user@[BastionPublicIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Digite <code>yes</code> quando perguntado sobre continuar conectando</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado:</strong> Prompt mudou para <code>[ec2-user@bastion ~]$</code></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔑 SSH Agent Forwarding:</strong> O parâmetro <code>-A</code> permite que a sessão SSH encaminhe a autenticação para conexões subsequentes.
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Problemas Comuns e Soluções:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li><strong>Permissão negada:</strong> Verifique se executou <code>chmod 400</code> na chave</li>
+                            <li><strong>Arquivo não encontrado:</strong> Confirme se a chave está em <code>~/.ssh/labsuser.pem</code></li>
+                            <li><strong>Conexão falha:</strong> Verifique se o BastionSG permite SSH (porta 22) de qualquer origem</li>
+                            <li><strong>IP incorreto:</strong> Confirme se está usando o IP público correto do Bastion</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Step 20: SSH do Bastion para AppServer -->
+                <div class="step" id="step-20">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">20</span>
+                            SSH do Bastion para AppServer
+                        </h1>
+                        <p class="step-description">
+                            Agora vamos nos conectar ao AppServer a partir do host bastion usando SSH agent forwarding.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>📋 Pré-requisitos:</strong> Você deve estar conectado ao bastion com prompt <code>[ec2-user@bastion ~]$</code>
+                    </div>
+
+                    <h3>🔗 Conectar ao AppServer</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme que está conectado ao bastion (prompt: <code>[ec2-user@bastion ~]$</code>)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Copie o <strong>AppServerPrivateIP</strong> dos Detalhes da AWS (deve começar com 10.0.11.)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>ssh ec2-user@[AppServerPrivateIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Digite <code>yes</code> quando perguntado sobre continuar conectando</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado:</strong> Prompt mudou para <code>[ec2-user@appserver ~]$</code></span>
+                        </div>
+                    </div>
+
+                    <h3>✅ Validar Conexão</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>whoami</code> (deve retornar: ec2-user)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>hostname</code> (deve retornar algo como: ip-10-0-11-xxx)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>touch newfile.txt</code> (para validação do laboratório)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>ls -la newfile.txt</code> (para confirmar que o arquivo foi criado)</span>
+                        </div>
+                    </div>
+
+                    <h3>🚪 Desconectar</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>exit</code> (volta para bastion)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado:</strong> Prompt volta para <code>[ec2-user@bastion ~]$</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>exit</code> novamente (desconecta do bastion)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado:</strong> Volta para o CloudShell</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Sucesso da Tarefa 7b:</strong> SSH funcionando via bastion com encaminhamento de agente!
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Troubleshooting - Se não conseguir conectar ao AppServer:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li><strong>Permission denied:</strong> Verifique se o SSH agent está ativo no CloudShell: <code>ssh-add -l</code></li>
+                            <li><strong>Connection refused:</strong> Confirme se AppServerSG permite SSH (porta 22) do IP privado do Bastion</li>
+                            <li><strong>Connection timeout:</strong> Verifique se está usando o IP privado correto do AppServer (10.0.11.x)</li>
+                            <li><strong>Agent não encaminhado:</strong> Confirme se usou <code>-A</code> na conexão inicial ao bastion</li>
+                            <li><strong>Network unreachable:</strong> Verifique as tabelas de rota das sub-redes</li>
+                        </ul>
+                        
+                        <br><strong>🔧 Comandos de diagnóstico no bastion:</strong>
+                        <ul>
+                            <li><code>ssh-add -l</code> - Lista chaves carregadas no agent</li>
+                            <li><code>ping [AppServerPrivateIP]</code> - Testa conectividade de rede</li>
+                            <li><code>telnet [AppServerPrivateIP] 22</code> - Testa se porta SSH está aberta</li>
+                            <li><code>ip route</code> - Mostra tabela de roteamento local</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Task 8: Session Manager para modificar página web -->
+                
+                <!-- Step 21: Conectar via Session Manager -->
+                <div class="step" id="step-21">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">21</span>
+                            Conectar via AWS Session Manager
+                        </h1>
+                        <p class="step-description">
+                            Vamos usar o Session Manager para nos conectar diretamente ao AppServer sem precisar de bastion host.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>🎯 Objetivo da Tarefa 8:</strong> Conectar ao AppServer via Session Manager e modificar o arquivo HTML da página web.
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Na guia do navegador com o Console EC2, clique em <strong>"Instâncias"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>AppServer</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Conectar"</strong> no canto superior direito</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique na aba <strong>"Gerenciador de sessões"</strong> (Session Manager)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Conectar"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado:</strong> Nova aba abre com terminal <code>sh-4.2</code></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🔒 Session Manager:</strong> Conexão segura sem necessidade de SSH, chaves ou bastion hosts!
+                    </div>
+                </div>
+
+                <!-- Step 22: Modificar Página Web -->
+                <div class="step" id="step-22">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">22</span>
+                            Modificar Página Web do AppServer
+                        </h1>
+                        <p class="step-description">
+                            Vamos modificar o arquivo HTML para demonstrar que conseguimos alterar o servidor através do Session Manager.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Confirme que está na sessão do Session Manager (prompt: <code>sh-4.2</code>)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute o comando para modificar o site:</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><code>sudo sed -i 's/instance!/instance! Session manager was used to edit this file./g' /var/www/html/index.html</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Comando executado:</strong> Arquivo HTML modificado com sucesso</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Modificação Concluída:</strong> O arquivo HTML agora contém a mensagem sobre Session Manager!
+                    </div>
+                </div>
+
+                <!-- Step 23: Validar Modificação da Página -->
+                <div class="step" id="step-23">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">23</span>
+                            Validar Modificação da Página Web
+                        </h1>
+                        <p class="step-description">
+                            Vamos testar se a modificação no arquivo HTML está visível através dos proxy servers.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> e copie <strong>ProxyServer1PublicIP</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em uma nova aba do navegador, acesse: <code>http://[ProxyServer1PublicIP]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Se necessário, faça refresh (Ctrl+F5) para limpar cache</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> A página agora mostra "Session manager was used to edit this file."</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Feche a aba do navegador</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Sucesso da Tarefa 8:</strong> Página web modificada com sucesso via Session Manager!
+                    </div>
+                </div>
+
+                <!-- Task 6: Configurar Network ACL -->
+                
+                <!-- Step 24: Adicionar Regra de Negação à ACL de Rede -->
+                <div class="step" id="step-24">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">24</span>
+                            Adicionar Regra de Negação à ACL de Rede
+                        </h1>
+                        <p class="step-description">
+                            Adicionar uma nova regra de entrada na ACL de rede de LabVPC para negar todo tráfego de entrada na porta 80.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>🛡️ Network ACL vs Security Group:</strong><br>
+                        • <strong>Security Groups:</strong> Nível de instância, stateful<br>
+                        • <strong>Network ACLs:</strong> Nível de sub-rede, stateless
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Retorne à aba do navegador em que o console do <strong>Amazon VPC</strong> está aberto</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No painel de navegação, selecione <strong>"ACLs de rede"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a ACL de rede que está <strong>associada a LabVPC</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a aba <strong>"Regras de entrada"</strong> e clique em <strong>"Editar regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar nova regra"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Número da regra:</strong> <code>99</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Tipo:</strong> HTTP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Permitir/negar:</strong> Negar</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar alterações"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Resultado:</strong> Esta regra bloqueará todas as tentativas de conexão na porta 80 a qualquer instância do EC2 na VPC!
+                    </div>
+                </div>
+
+                <!-- Step 14: Testar Acesso com Regra de Negação -->
+                <div class="step" id="step-25">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">25</span>
+                            Testar Acesso com Regra de Negação
+                        </h1>
+                        <p class="step-description">
+                            Testar o acesso ao site por ProxyServer1 para verificar se a regra de negação está funcionando.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> e copie o valor de <code>ProxyServer1PublicIP</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Cole o IP em uma nova aba do navegador</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> Depois de alguns instantes, o tempo limite da conexão é atingido</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Feche a aba onde tentou carregar o site</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>📝 Análise:</strong> A regra da ACL de rede bloqueia todas as tentativas de conexão na porta 80. Mesmo com o grupo de segurança permitindo o tráfego, a conexão falha porque AMBOS precisam permitir o acesso.
+                    </div>
+                </div>
+
+                <!-- Step 15: Adicionar Regra de Permissão -->
+                <div class="step" id="step-26">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">26</span>
+                            Adicionar Regra de Permissão à ACL de Rede
+                        </h1>
+                        <p class="step-description">
+                            Adicionar outra regra à ACL de rede para permitir tráfego HTTP novamente.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No console do Amazon VPC, com a ACL de rede de LabVPC ainda selecionada</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Editar regras de entrada"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Adicionar nova regra"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Número da regra:</strong> <code>98</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Tipo:</strong> HTTP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Configure <strong>Permitir/negar:</strong> Permitir</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Salvar alterações"</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>📋 Ordem das Regras:</strong> As regras são avaliadas em ordem numérica. A regra 98 (Permitir) será processada ANTES da regra 99 (Negar)!
+                    </div>
+                </div>
+
+                <!-- Step 16: Testar Acesso Novamente -->
+                <div class="step" id="step-27">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">27</span>
+                            Testar Acesso Novamente
+                        </h1>
+                        <p class="step-description">
+                            Testar o acesso ao site por ProxyServer1 novamente para verificar se a regra de permissão funciona.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione o link <strong>Detalhes da AWS</strong> e copie o valor de <code>ProxyServer1PublicIP</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Cole o IP em uma nova aba do navegador</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Resultado esperado:</strong> O site é carregado normalmente</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Feche a aba onde carregou o site</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>✅ Análise:</strong> A regra 98 (Permitir) é processada antes da regra 99 (Negar), então o tráfego HTTP é permitido. Todas as regras em uma ACL de rede têm um número de regra e são avaliadas em ordem crescente!
+                    </div>
+                </div>
+
+                <!-- Task 6: Conectividade SSH e Session Manager -->
+                
+                <!-- Step 13: Preparar Conexão SSH -->
+                <div class="step" id="step-28">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">28</span>
+                            Preparar Conexão SSH
+                        </h1>
+                        <p class="step-description">
+                            Vamos configurar o acesso SSH para nos conectarmos às instâncias e explorar diferentes métodos de acesso.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>🔑 Importante:</strong> Vamos usar as chaves SSH fornecidas no laboratório: <code>labsuser.pem</code> e <code>labsuser.ppk</code>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Para Linux/Mac:</strong> Abra o terminal e navegue até a pasta com <code>labsuser.pem</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Para Linux/Mac:</strong> Execute <code>chmod 400 labsuser.pem</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Para Windows:</strong> Abra o PuTTY</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Para Windows:</strong> Carregue a chave <code>labsuser.ppk</code> em Connection > SSH > Auth</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Anote o IP público do ProxyServer1 para conexão SSH</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console EC2, anote o IP privado do AppServer</span>
+                        </div>
+                    </div>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Servidor</th>
+                                <th>IP</th>
+                                <th>Tipo de Acesso</th>
+                                <th>Usuário</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>ProxyServer1</td>
+                                <td><input type="text" placeholder="IP Público" style="border:1px solid #ddd; padding:5px;"></td>
+                                <td>SSH Direto</td>
+                                <td>ec2-user</td>
+                            </tr>
+                            <tr>
+                                <td>AppServer</td>
+                                <td><input type="text" placeholder="IP Privado" style="border:1px solid #ddd; padding:5px;"></td>
+                                <td>SSH via Proxy</td>
+                                <td>ec2-user</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Step 14: Conectar via SSH -->
+                <div class="step" id="step-29">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">29</span>
+                            Conectar via SSH
+                        </h1>
+                        <p class="step-description">
+                            Agora vamos testar a conectividade SSH direta para os ProxyServers e indireta para o AppServer.
+                        </p>
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Conectar ao ProxyServer1:</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Linux/Mac:</strong> <code>ssh -i labsuser.pem ec2-user@[IP_PÚBLICO_PROXYSERVER1]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Windows:</strong> Use PuTTY com o IP público do ProxyServer1</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Confirme:</strong> Conexão SSH bem-sucedida ao ProxyServer1</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span><strong>Do ProxyServer1, conecte ao AppServer:</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>ssh ec2-user@[IP_PRIVADO_APPSERVER]</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Confirme:</strong> Conexão SSH bem-sucedida ao AppServer via ProxyServer1</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute <code>whoami</code> para confirmar que está no AppServer</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute <code>curl http://169.254.169.254/latest/meta-data/instance-id</code> para ver o ID da instância</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🔗 Conexão Estabelecida:</strong> Você agora tem acesso SSH ao AppServer através do ProxyServer1 (jump host)!
+                    </div>
+                </div>
+
+                <!-- Step 15: Usar Session Manager -->
+                <div class="step" id="step-30">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">30</span>
+                            Usar AWS Systems Manager Session Manager
+                        </h1>
+                        <p class="step-description">
+                            O Session Manager permite acesso seguro às instâncias sem necessidade de SSH tradicional ou bastion hosts.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>💡 Vantagens do Session Manager:</strong><br>
+                        • Sem necessidade de chaves SSH<br>
+                        • Auditoria completa de sessões<br>
+                        • Acesso via console web<br>
+                        • Funciona com instâncias privadas
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No Console AWS, navegue para <strong>Serviços > Systems Manager</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>No painel esquerdo, clique em <strong>"Session Manager"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Iniciar sessão"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Selecione a instância <strong>AppServer</strong> na lista</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Clique em <strong>"Iniciar sessão"</strong></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Confirme:</strong> Uma nova aba abre com terminal do AppServer</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Execute: <code>sudo tail -f /var/log/httpd/access_log</code></span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>Em outra aba, acesse um dos ProxyServers via HTTP</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ <strong>Observe:</strong> Logs de acesso em tempo real no Session Manager</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Session Manager Funcional:</strong> Agora você tem acesso direto e seguro ao AppServer sem SSH!
+                    </div>
+                </div>
+
+                <!-- Validation Steps -->
+                
+                <!-- Step 16: Testes de Validação -->
+                <div class="step" id="step-31">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">31</span>
+                            Testes de Validação Final
+                        </h1>
+                        <p class="step-description">
+                            Vamos executar testes finais para validar toda a configuração de segurança implementada.
+                        </p>
+                    </div>
+
+                    <h3>🧪 Teste 1: Conectividade HTTP</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ ProxyServer1 → AppServer (deve funcionar)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ ProxyServer2 → AppServer (deve funcionar)</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>❌ Tentativa de acesso direto ao AppServer (deve falhar)</span>
+                        </div>
+                    </div>
+
+                    <h3>🔒 Teste 2: Grupos de Segurança</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Apenas tráfego dos proxies alcança AppServer</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ AppServer não possui IP público</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Regras seguem princípio de menor privilégio</span>
+                        </div>
+                    </div>
+
+                    <h3>🔑 Teste 3: Conectividade SSH</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ SSH para ProxyServers funciona</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ SSH do ProxyServer para AppServer funciona</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Session Manager para AppServer funciona</span>
+                        </div>
+                    </div>
+
+                    <h3>🛡️ Teste 4: Network ACL (se implementada)</h3>
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ ACL permite tráfego necessário</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>❌ ACL bloqueia tráfego desnecessário</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Se todos os testes passaram:</strong> Parabéns! Sua arquitetura de segurança está funcionando perfeitamente!
+                    </div>
+                </div>
+
+                <!-- Step 17: Troubleshooting -->
+                <div class="step" id="step-32">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">32</span>
+                            Troubleshooting e Conceitos
+                        </h1>
+                        <p class="step-description">
+                            Aprenda a diagnosticar problemas comuns e entenda os conceitos importantes de segurança em nuvem.
+                        </p>
+                    </div>
+
+                    <h3>🔧 Problemas Comuns e Soluções</h3>
+                    
+                    <div class="alert alert-danger">
+                        <strong>❌ Problema:</strong> Página não carrega via ProxyServer<br>
+                        <strong>🔧 Solução:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Verificar grupos de segurança dos ProxyServers</li>
+                            <li>Confirmar regras de entrada para porta 80</li>
+                            <li>Verificar se instâncias estão em execução</li>
+                            <li>Verificar tabelas de rota das sub-redes</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Problema:</strong> SSH não conecta<br>
+                        <strong>🔧 Solução:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Verificar permissões da chave: <code>chmod 400 ~/.ssh/labsuser.pem</code></li>
+                            <li>Confirmar IP público correto do bastion</li>
+                            <li>Verificar grupo de segurança BastionSG para porta 22</li>
+                            <li>Verificar se usuário é <code>ec2-user</code></li>
+                            <li>Testar SSH agent: <code>ssh-add -l</code></li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Problema:</strong> Não consegue conectar do Bastion ao AppServer<br>
+                        <strong>🔧 Solução:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Verificar se usou <code>-A</code> na conexão inicial ao bastion</li>
+                            <li>Confirmar AppServerSG permite SSH do IP privado do bastion</li>
+                            <li>Verificar se está usando IP privado do AppServer (10.0.11.x)</li>
+                            <li>Testar conectividade: <code>ping [AppServerPrivateIP]</code> do bastion</li>
+                            <li>Verificar se SSH agent está funcionando: <code>ssh-add -l</code> no bastion</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Problema:</strong> Upload de arquivo no AWS CloudShell falha<br>
+                        <strong>🔧 Solução:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Verificar se arquivo labsuser.pem não está corrompido</li>
+                            <li>Tentar fechar e reabrir o CloudShell</li>
+                            <li>Verificar se tem espaço suficiente: <code>df -h</code></li>
+                            <li>Limpar cache do navegador se necessário</li>
+                        </ul>
+                    </div>
+
+                    <div class="alert alert-danger">
+                        <strong>❌ Problema:</strong> Session Manager não funciona<br>
+                        <strong>🔧 Solução:</strong>
+                        <ul style="margin-top: 10px;">
+                            <li>Verificar IAM roles nas instâncias</li>
+                            <li>Confirmar SSM Agent instalado e funcionando</li>
+                            <li>Verificar conectividade com endpoints do Systems Manager</li>
+                        </ul>
+                    </div>
+
+                    <h3>📚 Conceitos Importantes</h3>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Aspecto</th>
+                                <th>Security Groups</th>
+                                <th>Network ACLs</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Nível</strong></td>
+                                <td>Instância</td>
+                                <td>Sub-rede</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Estado</strong></td>
+                                <td>Stateful</td>
+                                <td>Stateless</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Regras</strong></td>
+                                <td>Apenas ALLOW</td>
+                                <td>ALLOW e DENY</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Avaliação</strong></td>
+                                <td>Todas as regras</td>
+                                <td>Ordem numérica</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="alert alert-info">
+                        <strong>🎯 Princípios de Segurança Aplicados:</strong><br>
+                        • <strong>Menor Privilégio:</strong> Conceder apenas permissões mínimas necessárias<br>
+                        • <strong>Defesa em Profundidade:</strong> Múltiplas camadas de segurança<br>
+                        • <strong>Segregação de Rede:</strong> Separação entre sub-redes públicas e privadas<br>
+                        • <strong>Acesso Controlado:</strong> Jump hosts e Session Manager para acesso seguro
+                    </div>
+
+                    <div class="checklist">
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Compreendo a diferença entre Security Groups e Network ACLs</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Sei implementar o princípio de menor privilégio</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Entendo como configurar defesa em profundidade</span>
+                        </div>
+                        <div class="checklist-item">
+                            <input type="checkbox" class="item-checkbox">
+                            <span>✅ Posso diagnosticar problemas de conectividade</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Final Step -->
+                <div class="step" id="step-final">
+                    <div class="step-header">
+                        <h1 class="step-title">
+                            <span class="step-number">🎉</span>
+                            Laboratório Concluído!
+                        </h1>
+                        <p class="step-description">
+                            Parabéns! Você completou com sucesso o Lab 4.1 de Segurança VPC.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-success">
+                        <strong>🎯 Objetivos Alcançados:</strong><br>
+                        ✅ <strong>TASK 1:</strong> Analisou tabelas de rota nomeadas corretamente<br>
+                        ✅ <strong>TASK 2:</strong> Configurou porta HTTP (80) nos grupos de segurança<br>
+                        ✅ <strong>TASK 4:</strong> Modificou AppServerSG para restringir acesso por IP específico<br>
+                        ✅ <strong>TASK 5:</strong> Configurou AppServerSG com referência ao ProxySG<br>
+                        ✅ <strong>TASK 6:</strong> Implementou regras de Network ACL (deny/allow)<br>
+                        ✅ <strong>TASK 7a:</strong> Anexou BastionSG à instância Bastion<br>
+                        ✅ <strong>TASK 7b:</strong> Conectou ao AppServer via SSH com agent forwarding<br>
+                        ✅ <strong>TASK 8:</strong> Modificou página web via Session Manager
+                    </div>
+
+                    <div class="alert alert-info">
+                        <strong>📚 Conceitos Críticos Implementados:</strong><br>
+                        • <strong>Princípio de Menor Privilégio:</strong> Restringiu acesso HTTP apenas aos proxies necessários<br>
+                        • <strong>Referência por Security Group:</strong> Modelo escalável para permitir acesso baseado em grupos<br>
+                        • <strong>Bastion Host:</strong> Acesso SSH seguro a instâncias privadas<br>
+                        • <strong>Session Manager:</strong> Conexão direta sem SSH tradicional<br>
+                        • <strong>Network ACLs:</strong> Controle de tráfego no nível de sub-rede<br>
+                        • <strong>Defesa em Profundidade:</strong> Múltiplas camadas de segurança
+                    </div>
+
+                    <div class="alert alert-warning">
+                        <strong>🔄 Próximos Passos para Certificação AWS:</strong><br>
+                        • Documente as configurações implementadas<br>
+                        • Pratique cenários de troubleshooting<br>
+                        • Estude diferenças entre Security Groups e NACLs<br>
+                        • Aplique estes conceitos em projetos reais<br>
+                        • Prepare-se para questões de arquitetura segura na certificação
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="navigation">
+                <button class="nav-button" id="prev-btn" onclick="previousStep()" disabled>
+                    <span class="icon">⬅️</span>
+                    Anterior
+                </button>
+                
+                <div class="step-status">
+                    <span id="step-counter">Passo 1 de 34</span>
+                </div>
+                
+                <button class="nav-button complete-step" id="next-btn" onclick="nextStep()">
+                    Próximo
+                    <span class="icon">➡️</span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        const totalSteps = 33; // 0-32 (33 steps total)
+        const stepIds = ['step-0', 'step-1', 'step-2', 'step-3', 'step-4', 'step-5', 'step-6', 'step-7', 'step-8', 'step-9', 'step-10', 'step-11', 'step-12', 'step-13', 'step-14', 'step-15', 'step-16', 'step-17', 'step-18', 'step-19', 'step-20', 'step-21', 'step-22', 'step-23', 'step-24', 'step-25', 'step-26', 'step-27', 'step-28', 'step-29', 'step-30', 'step-31', 'step-32'];
+        const stepMapping = {
+            0: 'step-0', 1: 'step-1', 2: 'step-2', 3: 'step-3', 4: 'step-4', 5: 'step-5', 6: 'step-6', 7: 'step-7', 8: 'step-8', 9: 'step-9', 10: 'step-10', 11: 'step-11', 12: 'step-12', 13: 'step-13', 14: 'step-14', 15: 'step-15', 16: 'step-16', 17: 'step-17', 18: 'step-18', 19: 'step-19', 20: 'step-20', 21: 'step-21', 22: 'step-22', 23: 'step-23', 24: 'step-24', 25: 'step-25', 26: 'step-26', 27: 'step-27', 28: 'step-28', 29: 'step-29', 30: 'step-30', 31: 'step-31', 32: 'step-32'
+        };
+
+        function updateProgress() {
+            const completedTasks = document.querySelectorAll('.sidebar .task-checkbox:checked').length;
+            const totalTasks = document.querySelectorAll('.sidebar .task-checkbox').length;
+            const progressPercentage = Math.round((completedTasks / totalTasks) * 100);
+            
+            document.querySelector('.progress-fill').style.width = progressPercentage + '%';
+            document.getElementById('progress-text').textContent = progressPercentage + '% Completo';
+        }
+
+        function updateStepDisplay() {
+            // Hide all steps
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+            
+            // Show current step using the correct step ID
+            const currentStepId = stepMapping[currentStep] || stepIds[currentStep];
+            console.log(`Looking for step: ${currentStepId}, currentStep: ${currentStep}`);
+            const currentStepElement = document.getElementById(currentStepId);
+            
+            if (currentStepElement) {
+                currentStepElement.classList.add('active');
+                console.log(`Successfully found and activated step: ${currentStepId}`);
+            } else {
+                console.error(`Step element not found: ${currentStepId}`);
+                // Try to find all available step elements
+                const allSteps = document.querySelectorAll('[id^="step-"]');
+                console.log('Available steps:', Array.from(allSteps).map(s => s.id));
+            }
+            
+            // Update step counter
+            document.getElementById('step-counter').textContent = `Passo ${currentStep + 1} de ${totalSteps}`;
+            
+            // Update navigation buttons
+            document.getElementById('prev-btn').disabled = currentStep === 0;
+            document.getElementById('next-btn').textContent = currentStep === totalSteps - 1 ? 'Finalizar' : 'Próximo';
+            
+            // Update sidebar highlighting
+            document.querySelectorAll('.sidebar .task-item').forEach(item => {
+                item.classList.remove('current');
+                if (parseInt(item.dataset.step) === currentStep) {
+                    item.classList.add('current');
+                }
+            });
+        }
+
+        function nextStep() {
+            console.log('nextStep called, currentStep:', currentStep, 'totalSteps:', totalSteps);
+            
+            if (currentStep < totalSteps - 1) {
+                // Mark current step as completed in sidebar
+                const currentTaskItems = document.querySelectorAll(`[data-step="${currentStep}"]`);
+                console.log('Found task items for step', currentStep, ':', currentTaskItems.length);
+                
+                currentTaskItems.forEach(item => {
+                    if (item) {
+                        item.classList.add('completed');
+                        const checkbox = item.querySelector('.task-checkbox');
+                        if (checkbox) checkbox.checked = true;
+                    }
+                });
+                
+                currentStep++;
+                console.log('Moving to step:', currentStep);
+                updateStepDisplay();
+                updateProgress();
+                
+                // Scroll to top
+                const mainContent = document.querySelector('.main-content');
+                if (mainContent) {
+                    mainContent.scrollTop = 0;
+                }
+            } else {
+                // Lab completed
+                alert('🎉 Laboratório Concluído! Parabéns por terminar o Lab 4.1 de Segurança VPC!');
+            }
+        }
+
+        function previousStep() {
+            if (currentStep > 0) {
+                currentStep--;
+                updateStepDisplay();
+                
+                // Scroll to top
+                const mainContent = document.querySelector('.main-content');
+                if (mainContent) {
+                    mainContent.scrollTop = 0;
+                }
+            }
+        }
+
+        function jumpToStep(stepNumber) {
+            if (stepNumber >= 0 && stepNumber < totalSteps) {
+                currentStep = stepNumber;
+                updateStepDisplay();
+                document.querySelector('.main-content').scrollTop = 0;
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStepDisplay();
+            
+            // Add click handlers for task items in sidebar
+            document.querySelectorAll('.sidebar .task-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const stepNumber = parseInt(this.dataset.step);
+                    jumpToStep(stepNumber);
+                });
+            });
+            
+            // Add change handlers for checkboxes
+            document.querySelectorAll('.item-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const checklistItem = this.closest('.checklist-item');
+                    if (this.checked) {
+                        checklistItem.classList.add('completed');
+                    } else {
+                        checklistItem.classList.remove('completed');
+                    }
+                    updateProgress();
+                });
+            });
+            
+            // Add change handlers for sidebar checkboxes
+            document.querySelectorAll('.sidebar .task-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('change', updateProgress);
+            });
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', function(e) {
+                if (e.altKey) {
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        previousStep();
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        nextStep();
+                    }
+                }
+            });
+        });
+
+        // Add smooth scrolling for better UX
+        document.querySelector('.main-content').style.scrollBehavior = 'smooth';
+    </script>
+</body>
+</html>
